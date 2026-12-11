@@ -601,7 +601,7 @@ const todayKey=()=>new Date(dayStart()).toISOString().slice(0,10);
 // everything was watered / had its water changed on 11 Dec 2026
 const SEED=new Date(2026,11,11).getTime();
 const PHOTO_EVERY=14;
-const fresh=()=>({tab:'today',seg:'done',plants:START.map(p=>({...p,at:SEED,photoAt:SEED})),done:Object.fromEntries(START.map(p=>[p.id,'ok'])),doneDay:'2026-12-11',todo:{},next:18,added2:true,added3:true,shots4:true,remind:{time:'08:30',combine:true,weather:true,vacation:false,shared:true,push:false,photo:true}});
+const fresh=()=>({tab:'today',seg:'done',plants:START.map(p=>({...p,at:SEED,photoAt:SEED})),done:Object.fromEntries(START.map(p=>[p.id,'ok'])),doneDay:'2026-12-11',todo:{},next:18,added2:true,added3:true,shots4:true,soil5:true,remind:{time:'08:30',combine:true,weather:true,vacation:false,shared:true,push:false,photo:true}});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.todo=S.todo||{};S.shot=S.shot||{};S.log=S.log||{};
 // plants added on 26 Nov reach people who already have saved data
@@ -1199,7 +1199,7 @@ render();
 $('cam').addEventListener('change',e=>onShot(e.target.files[0]));
 $('gal').addEventListener('change',e=>onShot(e.target.files[0]));
 // 11 Dec 2026 photo day: put the new pictures into each plant's journal once
-const SHOTS4=['my-sansevieria','my-basil2','my-pothos2','my-dracaena','my-croton','my-adansonii','my-dieffenbachia','my-philodendron'];
+const SHOTS4=['my-basil2','my-pothos2','my-dracaena','my-croton','my-adansonii','my-dieffenbachia','my-philodendron'];
 async function seedShots4(){
  if(S.shots4)return;
  const ts=new Date(2026,11,11,15,30).getTime();
@@ -1212,7 +1212,17 @@ async function seedShots4(){
  }
  S.shots4=true;save();render()
 }
-loadPhotos().then(seedShots4);
+// 11 Dec 2026: sansevieria got fresh soil and a stake; new picture + journal entry, once
+async function seedSoil5(){
+ if(S.soil5)return;
+ const p=S.plants.find(x=>x.type==='my-sansevieria');if(!p){S.soil5=true;return save()}
+ try{const ts=Date.now(),blob=await (await fetch('img/my-sansevieria.webp?v=5')).blob(),m=await measure(blob,true);
+  const id=await dbPut({plant:p.id,ts,blob,cut:true,m});
+  (PH[p.id]=PH[p.id]||[]).push({id,ts,cut:true,m,url:URL.createObjectURL(blob)});
+  p.photoAt=ts;applyEv(p,'soil');logEv(p,'soil',[['ok','אדמה טרייה ומקל תמיכה. העלה עומד יציב, ויש נבט חדש ליד הבסיס: סימן טוב.'],['ok','אחרי החלפת אדמה לא משקים כשבוע, כדי שהשורשים יתאוששו. סנסווריה רגישה לעודף מים יותר מכל דבר אחר.']],id);
+  S.soil5=true;save();render()}catch(e){}
+}
+loadPhotos().then(seedShots4).then(seedSoil5);
 setTimeout(showTip,2600);
 setTimeout(()=>{if(openDue().length||S.plants.some(p=>photoDue(p)&&!S.shot[p.id]))notify()},1500);
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
